@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pokémon Champions — Competitive Team Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #e3350d;
+    --red-dark: #b32a0a;
+    --red-glow: rgba(227,53,13,0.25);
+    --gold: #f5c518;
+    --bg: #0a0a0f;
+    --bg2: #12121a;
+    --bg3: #1a1a26;
+    --surface: #1e1e2e;
+    --surface2: #252538;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0f0f8;
+    --text2: #9090b0;
+    --text3: #6060808;
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-body: 'Rajdhani', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 15px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BACKGROUND PATTERN */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(227,53,13,0.12) 0%, transparent 70%),
+      repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(255,255,255,0.015) 40px, rgba(255,255,255,0.015) 41px),
+      repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(255,255,255,0.015) 40px, rgba(255,255,255,0.015) 41px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 20px 60px; }
+
+  /* HEADER */
+  header {
+    text-align: center;
+    padding: 50px 0 30px;
+    position: relative;
+  }
+  .header-eyebrow {
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--red);
+    margin-bottom: 10px;
+  }
+  header h1 {
+    font-family: var(--font-display);
+    font-size: clamp(42px, 8vw, 80px);
+    letter-spacing: 3px;
+    line-height: 1;
+    background: linear-gradient(180deg, #fff 40%, rgba(255,255,255,0.5));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  header h1 span { color: var(--red); -webkit-text-fill-color: var(--red); }
+  .header-sub {
+    font-size: 13px;
+    color: var(--text2);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 10px;
+    font-weight: 500;
+  }
+  .pokeball-deco {
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(227,53,13,0.2);
+    position: absolute;
+    top: -40px;
+    right: -60px;
+    pointer-events: none;
+  }
+  .pokeball-deco::before {
+    content: '';
+    position: absolute;
+    inset: 20px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(227,53,13,0.12);
+  }
+
+  /* TYPE BADGES */
+  .type-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 3px;
+    margin: 1px;
+  }
+
+  /* FILTERS & CONTROLS */
+  .controls-bar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .search-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 200px;
+  }
+  .search-wrap input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 10px 16px 10px 40px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-wrap input:focus { border-color: var(--red); }
+  .search-wrap svg {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    opacity: 0.4;
+  }
+  .filter-select {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 500;
+    outline: none;
+    cursor: pointer;
+  }
+  .filter-select:focus { border-color: var(--red); }
+
+  /* MAIN LAYOUT */
+  .main-layout {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .main-layout { grid-template-columns: 1fr; }
+  }
+
+  /* PANEL */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 14px 18px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .panel-title {
+    font-family: var(--font-display);
+    font-size: 18px;
+    letter-spacing: 2px;
+  }
+  .panel-count {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text2);
+    letter-spacing: 1px;
+  }
+  .panel-body { padding: 14px; }
+
+  /* TEAM SLOTS */
+  .team-slots {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .slot {
+    background: var(--bg3);
+    border: 1px dashed var(--border2);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-height: 68px;
+    position: relative;
+  }
+  .slot:hover { border-color: rgba(227,53,13,0.4); background: var(--surface2); }
+  .slot.filled { border-style: solid; border-color: var(--border2); }
+  .slot.filled:hover { border-color: var(--red); }
+  .slot-num {
+    font-family: var(--font-display);
+    font-size: 22px;
+    color: var(--border2);
+    min-width: 24px;
+    text-align: center;
+  }
+  .slot-sprite {
+    width: 56px;
+    height: 56px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+  }
+  .slot-sprite-empty {
+    width: 56px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.2;
+    font-size: 28px;
+  }
+  .slot-info { flex: 1; }
+  .slot-name {
+    font-family: var(--font-display);
+    font-size: 16px;
+    letter-spacing: 1px;
+    line-height: 1.2;
+  }
+  .slot-role {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text2);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .slot-remove {
+    background: none;
+    border: none;
+    color: var(--text2);
+    cursor: pointer;
+    font-size: 18px;
+    padding: 4px;
+    opacity: 0.5;
+    transition: opacity 0.2s;
+    display: none;
+  }
+  .slot.filled .slot-remove { display: block; }
+  .slot-remove:hover { opacity: 1; color: var(--red); }
+  .slot-empty-hint {
+    font-size: 12px;
+    color: var(--text2);
+    font-weight: 500;
+  }
+
+  /* ADD BTN */
+  .btn-primary {
+    width: 100%;
+    padding: 13px;
+    background: var(--red);
+    border: none;
+    border-radius: 8px;
+    color: white;
+    font-family: var(--font-display);
+    font-size: 20px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 14px;
+  }
+  .btn-primary:hover { background: var(--red-dark); transform: translateY(-1px); box-shadow: 0 6px 20px var(--red-glow); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .btn-secondary {
+    flex: 1;
+    padding: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--red); color: var(--red); }
+
+  .slot-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  /* POKEMON BROWSER */
+  .browser-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 8px;
+    max-height: 520px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .browser-grid::-webkit-scrollbar { width: 4px; }
+  .browser-grid::-webkit-scrollbar-track { background: transparent; }
+  .browser-grid::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .poke-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 6px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .poke-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent 60%, rgba(227,53,13,0.05));
+    pointer-events: none;
+  }
+  .poke-card:hover { border-color: var(--red); background: var(--surface2); transform: translateY(-2px); }
+  .poke-card.in-team { border-color: rgba(245,197,24,0.5); background: rgba(245,197,24,0.04); }
+  .poke-card.in-team::after {
+    content: '✓';
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    font-size: 10px;
+    color: var(--gold);
+    font-weight: 700;
+  }
+  .poke-card img {
+    width: 64px;
+    height: 64px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    display: block;
+    margin: 0 auto 4px;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+  }
+  .poke-card-name {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.3;
+    letter-spacing: 0.3px;
+  }
+  .poke-card-gen {
+    font-size: 10px;
+    color: var(--text2);
+    margin-top: 3px;
+  }
+
+  /* ANALYSIS PANEL */
+  .analysis-section { margin-bottom: 20px; }
+  .analysis-title {
+    font-family: var(--font-display);
+    font-size: 14px;
+    letter-spacing: 2px;
+    color: var(--text2);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ROLE CHART */
+  .role-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .role-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .role-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text2);
+    min-width: 130px;
+    letter-spacing: 0.5px;
+  }
+  .role-track {
+    flex: 1;
+    height: 6px;
+    background: var(--bg3);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .role-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: var(--red);
+    transition: width 0.4s ease;
+  }
+  .role-count {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    min-width: 16px;
+    text-align: right;
+  }
+
+  /* DETAILED CARD */
+  .detail-card {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    margin-bottom: 8px;
+    transition: border-color 0.2s;
+  }
+  .detail-card:hover { border-color: rgba(227,53,13,0.3); }
+  .detail-sprite {
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 2px 8px rgba(0,0,0,0.6));
+    flex-shrink: 0;
+  }
+  .detail-content { flex: 1; }
+  .detail-name {
+    font-family: var(--font-display);
+    font-size: 20px;
+    letter-spacing: 1px;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .detail-role-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 3px;
+    background: rgba(227,53,13,0.15);
+    color: var(--red);
+    border: 1px solid rgba(227,53,13,0.3);
+    margin-bottom: 8px;
+  }
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 16px;
+    margin-bottom: 8px;
+  }
+  .detail-row {
+    font-size: 12px;
+    color: var(--text2);
+  }
+  .detail-row span {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .moves-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .move-chip {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    letter-spacing: 0.3px;
+  }
+
+  /* SYNERGY WARNINGS */
+  .warning-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .warning-item.warn { background: rgba(245,197,24,0.07); border: 1px solid rgba(245,197,24,0.2); color: #d4a800; }
+  .warning-item.good { background: rgba(46,204,113,0.07); border: 1px solid rgba(46,204,113,0.2); color: #27ae60; }
+  .warning-item.info { background: rgba(52,152,219,0.07); border: 1px solid rgba(52,152,219,0.2); color: #2980b9; }
+  .warn-icon { font-size: 16px; flex-shrink: 0; margin-top: 0px; }
+
+  /* EMPTY STATE */
+  .empty-analysis {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text2);
+  }
+  .empty-analysis svg { opacity: 0.2; margin-bottom: 12px; }
+  .empty-analysis p { font-size: 13px; line-height: 1.6; }
+
+  /* MODAL OVERLAY */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 16px;
+    padding: 20px;
+    width: 100%;
+    max-width: 480px;
+    transform: translateY(16px);
+    transition: transform 0.2s;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .modal-title { font-family: var(--font-display); font-size: 22px; letter-spacing: 2px; }
+  .modal-close { background: none; border: none; color: var(--text2); cursor: pointer; font-size: 22px; }
+
+  /* GEN TABS */
+  .gen-tabs {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .gen-tab {
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border2);
+    background: var(--bg3);
+    color: var(--text2);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .gen-tab:hover { border-color: var(--red); color: var(--red); }
+  .gen-tab.active { background: var(--red); border-color: var(--red); color: white; }
+
+  /* EXPORT */
+  .export-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border2);
+    background: var(--surface2);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .export-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+  .section-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 3px; }
+
+  /* DIVIDER */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 14px 0;
+  }
+
+  /* TEAM SCORE */
+  .team-score {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .score-item {
+    flex: 1;
+    text-align: center;
+    background: var(--bg3);
+    border-radius: 8px;
+    padding: 10px 6px;
+  }
+  .score-val {
+    font-family: var(--font-display);
+    font-size: 26px;
+    line-height: 1;
+    color: var(--text);
+  }
+  .score-lbl {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text2);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 3px;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+    z-index: 200;
+    transform: translateY(20px);
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* GEN COLORS */
+  .gen-i { color: #e74c3c; }
+  .gen-ii { color: #f39c12; }
+  .gen-iii { color: #27ae60; }
+  .gen-iv { color: #2980b9; }
+  .gen-v { color: #8e44ad; }
+  .gen-vi { color: #e91e63; }
+  .gen-vii { color: #00bcd4; }
+  .gen-viii { color: #ff5722; }
+  .gen-ix { color: #9c27b0; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="pokeball-deco"></div>
+    <p class="header-eyebrow">Competitive</p>
+    <h1>Pokémon <span>Champions</span></h1>
+    <p class="header-sub">Team Builder — All Regions</p>
+  </header>
+
+  <div class="controls-bar">
+    <div class="search-wrap">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="searchInput" placeholder="Search Pokémon..." oninput="filterBrowser()">
+    </div>
+    <select class="filter-select" id="genFilter" onchange="filterBrowser()">
+      <option value="">All Generations</option>
+      <option value="I">Gen I — Kanto</option>
+      <option value="II">Gen II — Johto</option>
+      <option value="III">Gen III — Hoenn</option>
+      <option value="IV">Gen IV — Sinnoh</option>
+      <option value="V">Gen V — Unova</option>
+      <option value="VI">Gen VI — Kalos</option>
+      <option value="VII">Gen VII — Alola</option>
+      <option value="VIII">Gen VIII — Galar</option>
+      <option value="IX">Gen IX — Paldea</option>
+    </select>
+    <select class="filter-select" id="roleFilter" onchange="filterBrowser()">
+      <option value="">All Roles</option>
+      <option value="Sweeper">Sweepers</option>
+      <option value="Wall">Walls</option>
+      <option value="Pivot">Pivots</option>
+      <option value="Support">Support</option>
+      <option value="Lead">Leads</option>
+    </select>
+    <button class="export-btn" onclick="exportTeam()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Export
+    </button>
+  </div>
+
+  <div class="main-layout">
+
+    <!-- LEFT: Team + Analysis -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+
+      <!-- TEAM PANEL -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">YOUR TEAM</span>
+          <span class="panel-count" id="teamCount">0 / 6</span>
+        </div>
+        <div class="panel-body">
+          <div class="team-slots" id="teamSlots"></div>
+          <div class="slot-actions">
+            <button class="btn-secondary" onclick="clearTeam()">Clear All</button>
+            <button class="btn-secondary" onclick="randomTeam()">Random Team</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ANALYSIS PANEL -->
+      <div class="panel" id="analysisPanel">
+        <div class="panel-header">
+          <span class="panel-title">ANALYSIS</span>
+        </div>
+        <div class="panel-body" id="analysisBody">
+          <div class="empty-analysis">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5"><path d="M9 19v-6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2zm0 0V9a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v10m-6 0a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2m0 0V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v14a2 2 0 0 0-2 2h-2a2 2 0 0 0-2-2z"/></svg>
+            <p>Add Pokémon to your team<br>to see role analysis and synergy tips.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: Browser -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">POKÉDEX</span>
+        <span class="panel-count" id="browserCount"></span>
+      </div>
+      <div class="panel-body">
+        <div class="browser-grid" id="browserGrid"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- DETAIL SECTION -->
+  <div id="teamDetails" style="margin-top:20px;display:none;">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">TEAM DETAILS</span>
+      </div>
+      <div class="panel-body" id="detailCards"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+const DATABASE = {
+  // ── GEN I ──
+  "Venusaur": {gen:"I",ability:"Chlorophyll",item:"Black Sludge",nature:"Bold",role:"Bulky Support",evs:"252 HP / 252 Def / 4 SpD",moves:["Leech Seed","Synthesis","Sludge Bomb","Earth Power"],types:["Grass","Poison"]},
+  "Venusaur (Mega)": {gen:"I",ability:"Thick Fat",item:"Venusaurite",nature:"Bold",role:"Wall",evs:"252 HP / 252 Def / 4 SpD",moves:["Leech Seed","Synthesis","Sludge Bomb","Knock Off"],types:["Grass","Poison"]},
+  "Charizard": {gen:"I",ability:"Blaze",item:"Choice Specs",nature:"Timid",role:"Special Sweeper",evs:"252 SpA / 252 Spe / 4 HP",moves:["Fire Blast","Air Slash","Dragon Pulse","Focus Blast"],types:["Fire","Flying"]},
+  "Charizard (Mega X)": {gen:"I",ability:"Tough Claws",item:"Charizardite X",nature:"Adamant",role:"Physical Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["Dragon Dance","Flare Blitz","Dragon Claw","Earthquake"],types:["Fire","Dragon"]},
+  "Charizard (Mega Y)": {gen:"I",ability:"Drought",item:"Charizardite Y",nature:"Timid",role:"Special Sweeper",evs:"252 SpA / 252 Spe / 4 HP",moves:["Fire Blast","Solar Beam","Air Slash","Focus Blast"],types:["Fire","Flying"]},
+  "Blastoise": {gen:"I",ability:"Torrent",item:"Leftovers",nature:"Calm",role:"Special Wall",evs:"252 HP / 252 SpD / 4 Def",moves:["Scald","Ice Beam","Rapid Spin","Toxic"],types:["Water"]},
+  "Blastoise (Mega)": {gen:"I",ability:"Mega Launcher",item:"Blastoisinite",nature:"Modest",role:"Special Attacker",evs:"252 SpA / 252 HP / 4 Spe",moves:["Water Pulse","Aura Sphere","Ice Beam","Dark Pulse"],types:["Water"]},
+  "Beedrill (Mega)": {gen:"I",ability:"Adaptability",item:"Beedrillite",nature:"Adamant",role:"Physical Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["U-turn","Poison Jab","Drill Run","Knock Off"],types:["Bug","Poison"]},
+  "Pidgeot (Mega)": {gen:"I",ability:"No Guard",item:"Pidgeotite",nature:"Timid",role:"Special Attacker",evs:"252 SpA / 252 Spe / 4 HP",moves:["Hurricane","Heat Wave","U-turn","Hyper Voice"],types:["Normal","Flying"]},
+  "Arbok": {gen:"I",ability:"Intimidate",item:"Life Orb",nature:"Jolly",role:"Physical Attacker",evs:"252 Atk / 252 Spe / 4 HP",moves:["Coil","Gunk Shot","Earthquake","Sucker Punch"],types:["Poison"]},
+  "Pikachu": {gen:"I",ability:"Lightning Rod",item:"Light Ball",nature:"Hasty",role:"Special Attacker",evs:"252 SpA / 252 Spe / 4 Atk",moves:["Thunderbolt","Volt Tackle","Iron Tail","Encore"],types:["Electric"]},
+  "Raichu": {gen:"I",ability:"Lightning Rod",item:"Life Orb",nature:"Timid",role:"Special Sweeper",evs:"252 SpA / 252 Spe / 4 HP",moves:["Thunderbolt","Surf","Nasty Plot","Focus Blast"],types:["Electric"]},
+  "Raichu (Alolan)": {gen:"I",ability:"Surge Surfer",item:"Psychium Z",nature:"Timid",role:"Special Sweeper",evs:"252 SpA / 252 Spe / 4 HP",moves:["Psychic","Thunderbolt","Nasty Plot","Grass Knot"],types:["Electric","Psychic"]},
+  "Clefable": {gen:"I",ability:"Magic Guard",item:"Life Orb",nature:"Calm",role:"Bulky Support",evs:"252 HP / 252 SpD / 4 SpA",moves:["Moonblast","Calm Mind","Soft-Boiled","Flamethrower"],types:["Fairy"]},
+  "Ninetales": {gen:"I",ability:"Drought",item:"Heat Rock",nature:"Timid",role:"Support",evs:"252 Spe / 252 HP / 4 SpA",moves:["Will-O-Wisp","Roar","Flamethrower","Hex"],types:["Fire"]},
+  "Ninetales (Alolan)": {gen:"I",ability:"Snow Warning",item:"Light Clay",nature:"Timid",role:"Support",evs:"252 Spe / 252 HP / 4 SpA",moves:["Aurora Veil","Blizzard","Moonblast","Nasty Plot"],types:["Ice","Fairy"]},
+  "Arcanine": {gen:"I",ability:"Intimidate",item:"Heavy-Duty Boots",nature:"Jolly",role:"Pivot",evs:"252 HP / 160 Atk / 96 Spe",moves:["Flare Blitz","Extreme Speed","Morning Sun","Will-O-Wisp"],types:["Fire"]},
+  "Arcanine (Hisuian)": {gen:"I",ability:"Rock Head",item:"Choice Band",nature:"Adamant",role:"Physical Attacker",evs:"252 Atk / 252 Spe / 4 HP",moves:["Flare Blitz","Wild Charge","Extreme Speed","Close Combat"],types:["Fire","Rock"]},
+  "Alakazam": {gen:"I",ability:"Magic Guard",item:"Life Orb",nature:"Timid",role:"Special Sweeper",evs:"252 SpA / 252 Spe / 4 HP",moves:["Psychic","Shadow Ball","Focus Blast","Calm Mind"],types:["Psychic"]},
+  "Alakazam (Mega)": {gen:"I",ability:"Trace",item:"Alakazite",nature:"Timid",role:"Special Sweeper",evs:"252 SpA / 252 Spe / 4 HP",moves:["Psychic","Shadow Ball","Focus Blast","Dazzling Gleam"],types:["Psychic"]},
+  "Machamp": {gen:"I",ability:"No Guard",item:"Assault Vest",nature:"Adamant",role:"Physical Attacker",evs:"252 Atk / 252 HP / 4 Spe",moves:["Dynamic Punch","Knock Off","Ice Punch","Bullet Punch"],types:["Fighting"]},
+  "Victreebel (Mega)": {gen:"I",ability:"Chlorophyll",item:"Victreebelite",nature:"Modest",role:"Special Sweeper",evs:"252 SpA / 252 Spe / 4 HP",moves:["Leaf Storm","Sludge Bomb","Solar Beam","Sleep Powder"],types:["Grass","Poison"]},
+  "Slowbro": {gen:"I",ability:"Regenerator",item:"Leftovers",nature:"Bold",role:"Wall",evs:"252 HP / 252 Def / 4 SpA",moves:["Scald","Slack Off","Teleport","Ice Beam"],types:["Water","Psychic"]},
+  "Slowbro (Mega)": {gen:"I",ability:"Shell Armor",item:"Slowbronite",nature:"Bold",role:"Wall",evs:"252 HP / 252 Def / 4 SpA",moves:["Scald","Slack Off","Amnesia","Fire Blast"],types:["Water","Psychic"]},
+  "Gengar (Mega)": {gen:"I",ability:"Shadow Tag",item:"Gengarite",nature:"Timid",role:"Special Sweeper",evs:"252 SpA / 252 Spe / 4 HP",moves:["Shadow Ball","Sludge Bomb","Focus Blast","Taunt"],types:["Ghost","Poison"]},
+  "Kangaskhan (Mega)": {gen:"I",ability:"Parental Bond",item:"Kangaskhanite",nature:"Adamant",role:"Physical Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["Fake Out","Return","Earthquake","Sucker Punch"],types:["Normal"]},
+  "Starmie": {gen:"I",ability:"Analytic",item:"Life Orb",nature:"Timid",role:"Special Sweeper",evs:"252 SpA / 252 Spe / 4 HP",moves:["Hydro Pump","Ice Beam","Thunderbolt","Rapid Spin"],types:["Water","Psychic"]},
+  "Pinsir (Mega)": {gen:"I",ability:"Aerilate",item:"Pinsirite",nature:"Jolly",role:"Physical Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["Return","Earthquake","Swords Dance","Quick Attack"],types:["Bug","Flying"]},
+  "Tauros": {gen:"I",ability:"Intimidate",item:"Choice Scarf",nature:"Jolly",role:"Physical Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["Body Slam","Rock Slide","Earthquake","Iron Head"],types:["Normal"]},
+  "Gyarados (Mega)": {gen:"I",ability:"Mold Breaker",item:"Gyaradosite",nature:"Jolly",role:"Setup Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["Dragon Dance","Waterfall","Crunch","Ice Fang"],types:["Water","Dark"]},
+  "Ditto": {gen:"I",ability:"Imposter",item:"Choice Scarf",nature:"Relaxed",role:"Support",evs:"252 HP / 0 others",moves:["Transform","—","—","—"],types:["Normal"]},
+  "Vaporeon": {gen:"I",ability:"Water Absorb",item:"Leftovers",nature:"Calm",role:"Special Wall",evs:"252 HP / 252 SpD / 4 Def",moves:["Scald","Wish","Protect","Toxic"],types:["Water"]},
+  "Jolteon": {gen:"I",ability:"Volt Absorb",item:"Choice Specs",nature:"Timid",role:"Special Sweeper",evs:"252 SpA / 252 Spe / 4 HP",moves:["Thunderbolt","Shadow Ball","Signal Beam","Volt Switch"],types:["Electric"]},
+  "Flareon": {gen:"I",ability:"Flash Fire",item:"Choice Band",nature:"Adamant",role:"Physical Attacker",evs:"252 Atk / 252 SpD / 4 HP",moves:["Flare Blitz","Superpower","Quick Attack","Will-O-Wisp"],types:["Fire"]},
+  "Aerodactyl (Mega)": {gen:"I",ability:"Tough Claws",item:"Aerodactylite",nature:"Jolly",role:"Physical Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["Stone Edge","Earthquake","Ice Fang","Aqua Tail"],types:["Rock","Flying"]},
+  "Snorlax": {gen:"I",ability:"Thick Fat",item:"Leftovers",nature:"Careful",role:"Special Wall",evs:"252 HP / 252 SpD / 4 Atk",moves:["Body Slam","Curse","Rest","Sleep Talk"],types:["Normal"]},
+  "Dragonite": {gen:"I",ability:"Multiscale",item:"Weakness Policy",nature:"Adamant",role:"Setup Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["Dragon Dance","Extreme Speed","Earthquake","Fire Punch"],types:["Dragon","Flying"]},
+  // ── GEN II ──
+  "Meganium (Mega)": {gen:"II",ability:"Leaf Guard",item:"Meganiumite",nature:"Bold",role:"Bulky Support",evs:"252 HP / 252 Def / 4 SpD",moves:["Aromatherapy","Leech Seed","Giga Drain","Synthesis"],types:["Grass"]},
+  "Typhlosion": {gen:"II",ability:"Blaze",item:"Choice Specs",nature:"Timid",role:"Special Sweeper",evs:"252 SpA / 252 Spe / 4 HP",moves:["Eruption","Fire Blast","Focus Blast","Extrasensory"],types:["Fire"]},
+  "Typhlosion (Hisuian)": {gen:"II",ability:"Flash Fire",item:"Choice Specs",nature:"Timid",role:"Special Sweeper",evs:"252 SpA / 252 Spe / 4 HP",moves:["Infernal Parade","Shadow Ball","Energy Ball","Extrasensory"],types:["Fire","Ghost"]},
+  "Feraligatr": {gen:"II",ability:"Sheer Force",item:"Life Orb",nature:"Jolly",role:"Physical Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["Dragon Dance","Waterfall","Ice Punch","Crunch"],types:["Water"]},
+  "Ariados": {gen:"II",ability:"Sniper",item:"Focus Sash",nature:"Jolly",role:"Lead",evs:"252 Atk / 252 Spe / 4 HP",moves:["Sticky Web","Sucker Punch","Poison Jab","Megahorn"],types:["Bug","Poison"]},
+  "Ampharos (Mega)": {gen:"II",ability:"Mold Breaker",item:"Ampharosite",nature:"Modest",role:"Special Attacker",evs:"252 SpA / 252 HP / 4 Spe",moves:["Thunderbolt","Dragon Pulse","Power Gem","Focus Blast"],types:["Electric","Dragon"]},
+  "Azumarill": {gen:"II",ability:"Huge Power",item:"Choice Band",nature:"Adamant",role:"Physical Attacker",evs:"252 Atk / 252 HP / 4 Def",moves:["Play Rough","Aqua Jet","Belly Drum","Waterfall"],types:["Water","Fairy"]},
+  "Politoed": {gen:"II",ability:"Drizzle",item:"Damp Rock",nature:"Calm",role:"Support",evs:"252 HP / 252 SpD / 4 Def",moves:["Scald","Hypnosis","Perish Song","Encore"],types:["Water"]},
+  "Espeon": {gen:"II",ability:"Magic Bounce",item:"Colbur Berry",nature:"Timid",role:"Special Sweeper",evs:"252 SpA / 252 Spe / 4 HP",moves:["Psychic","Dazzling Gleam","Shadow Ball","Calm Mind"],types:["Psychic"]},
+  "Umbreon": {gen:"II",ability:"Synchronize",item:"Leftovers",nature:"Careful",role:"Wall",evs:"252 HP / 252 SpD / 4 Def",moves:["Foul Play","Wish","Protect","Toxic"],types:["Dark"]},
+  "Slowking": {gen:"II",ability:"Regenerator",item:"Heavy-Duty Boots",nature:"Calm",role:"Special Wall",evs:"252 HP / 252 SpD / 4 SpA",moves:["Scald","Future Sight","Slack Off","Teleport"],types:["Water","Psychic"]},
+  "Forretress": {gen:"II",ability:"Sturdy",item:"Leftovers",nature:"Relaxed",role:"Hazard Setter",evs:"252 HP / 252 Def / 4 SpD",moves:["Spikes","Stealth Rock","Rapid Spin","Volt Switch"],types:["Bug","Steel"]},
+  "Steelix (Mega)": {gen:"II",ability:"Sand Force",item:"Steelixite",nature:"Impish",role:"Wall",evs:"252 HP / 252 Def / 4 SpD",moves:["Stealth Rock","Earthquake","Iron Tail","Heavy Slam"],types:["Steel","Ground"]},
+  "Scizor (Mega)": {gen:"II",ability:"Technician",item:"Scizorite",nature:"Adamant",role:"Physical Sweeper",evs:"252 Atk / 252 HP / 4 SpD",moves:["Bullet Punch","Swords Dance","U-turn","Roost"],types:["Bug","Steel"]},
+  "Heracross (Mega)": {gen:"II",ability:"Skill Link",item:"Heracronite",nature:"Adamant",role:"Physical Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["Pin Missile","Bullet Seed","Close Combat","Rock Blast"],types:["Bug","Fighting"]},
+  "Skarmory (Mega)": {gen:"II",ability:"Sturdy",item:"Leftovers",nature:"Impish",role:"Wall",evs:"252 HP / 252 Def / 4 SpD",moves:["Roost","Spikes","Whirlwind","Iron Head"],types:["Steel","Flying"]},
+  "Houndoom (Mega)": {gen:"II",ability:"Solar Power",item:"Houndoominite",nature:"Timid",role:"Special Sweeper",evs:"252 SpA / 252 Spe / 4 HP",moves:["Fire Blast","Dark Pulse","Sludge Bomb","Nasty Plot"],types:["Dark","Fire"]},
+  "Tyranitar (Mega)": {gen:"II",ability:"Sand Stream",item:"Tyranitarite",nature:"Adamant",role:"Bulky Sweeper",evs:"252 Atk / 252 HP / 4 Spe",moves:["Stone Edge","Crunch","Earthquake","Dragon Dance"],types:["Rock","Dark"]},
+  // ── GEN III ──
+  "Pelipper": {gen:"III",ability:"Drizzle",item:"Damp Rock",nature:"Bold",role:"Support",evs:"252 HP / 252 Def / 4 SpA",moves:["Scald","Hurricane","U-turn","Roost"],types:["Water","Flying"]},
+  "Gardevoir (Mega)": {gen:"III",ability:"Pixilate",item:"Gardevoirite",nature:"Timid",role:"Special Sweeper",evs:"252 SpA / 252 Spe / 4 HP",moves:["Hyper Voice","Psyshock","Focus Blast","Shadow Ball"],types:["Psychic","Fairy"]},
+  "Sableye (Mega)": {gen:"III",ability:"Magic Bounce",item:"Sableyite",nature:"Calm",role:"Wall",evs:"252 HP / 252 SpD / 4 Def",moves:["Will-O-Wisp","Recover","Knock Off","Taunt"],types:["Dark","Ghost"]},
+  "Aggron (Mega)": {gen:"III",ability:"Filter",item:"Aggronite",nature:"Adamant",role:"Physical Attacker",evs:"252 Atk / 252 HP / 4 Def",moves:["Heavy Slam","Earthquake","Ice Punch","Stealth Rock"],types:["Steel"]},
+  "Medicham (Mega)": {gen:"III",ability:"Pure Power",item:"Medichamite",nature:"Jolly",role:"Physical Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["High Jump Kick","Zen Headbutt","Ice Punch","Bullet Punch"],types:["Fighting","Psychic"]},
+  "Manectric (Mega)": {gen:"III",ability:"Intimidate",item:"Manectite",nature:"Timid",role:"Special Sweeper",evs:"252 SpA / 252 Spe / 4 HP",moves:["Thunderbolt","Flamethrower","Volt Switch","Signal Beam"],types:["Electric"]},
+  "Sharpedo (Mega)": {gen:"III",ability:"Strong Jaw",item:"Sharpedonite",nature:"Adamant",role:"Physical Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["Waterfall","Crunch","Ice Fang","Psychic Fangs"],types:["Water","Dark"]},
+  "Camerupt (Mega)": {gen:"III",ability:"Sheer Force",item:"Cameruptite",nature:"Quiet",role:"Special Attacker",evs:"252 SpA / 252 HP / 4 SpD",moves:["Heat Wave","Earth Power","Ancient Power","Will-O-Wisp"],types:["Fire","Ground"]},
+  "Torkoal": {gen:"III",ability:"Drought",item:"Heat Rock",nature:"Modest",role:"Support",evs:"252 HP / 252 SpA / 4 SpD",moves:["Eruption","Earth Power","Rapid Spin","Stealth Rock"],types:["Fire"]},
+  "Altaria (Mega)": {gen:"III",ability:"Pixilate",item:"Altarianite",nature:"Adamant",role:"Setup Sweeper",evs:"252 Atk / 252 HP / 4 SpD",moves:["Dragon Dance","Return","Earthquake","Roost"],types:["Dragon","Fairy"]},
+  "Milotic": {gen:"III",ability:"Marvel Scale",item:"Leftovers",nature:"Calm",role:"Special Wall",evs:"252 HP / 252 SpD / 4 Def",moves:["Scald","Recover","Toxic","Ice Beam"],types:["Water"]},
+  "Castform": {gen:"III",ability:"Forecast",item:"Heavy-Duty Boots",nature:"Timid",role:"Special Attacker",evs:"252 SpA / 252 Spe / 4 HP",moves:["Thunder","Blizzard","Fire Blast","Weather Ball"],types:["Normal"]},
+  "Banette (Mega)": {gen:"III",ability:"Prankster",item:"Banettite",nature:"Adamant",role:"Physical Attacker",evs:"252 Atk / 252 HP / 4 SpD",moves:["Shadow Claw","Knock Off","Will-O-Wisp","Sucker Punch"],types:["Ghost"]},
+  "Absol (Mega)": {gen:"III",ability:"Magic Bounce",item:"Absolite",nature:"Adamant",role:"Physical Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["Swords Dance","Night Slash","Superpower","Sucker Punch"],types:["Dark"]},
+  "Glalie (Mega)": {gen:"III",ability:"Refrigerate",item:"Glalitite",nature:"Naive",role:"Mixed Attacker",evs:"252 Atk / 252 Spe / 4 SpA",moves:["Return","Explosion","Freeze-Dry","Earthquake"],types:["Ice"]},
+  // ── GEN IV ──
+  "Torterra": {gen:"IV",ability:"Shell Armor",item:"Leftovers",nature:"Adamant",role:"Bulky Attacker",evs:"252 Atk / 252 HP / 4 Def",moves:["Earthquake","Wood Hammer","Stealth Rock","Synthesis"],types:["Grass","Ground"]},
+  "Infernape": {gen:"IV",ability:"Iron Fist",item:"Life Orb",nature:"Naive",role:"Mixed Attacker",evs:"252 Atk / 252 Spe / 4 SpA",moves:["Close Combat","Flare Blitz","U-turn","Grass Knot"],types:["Fire","Fighting"]},
+  "Empoleon": {gen:"IV",ability:"Torrent",item:"Leftovers",nature:"Calm",role:"Special Wall",evs:"252 HP / 252 SpD / 4 Def",moves:["Scald","Stealth Rock","Roar","Defog"],types:["Water","Steel"]},
+  "Luxray": {gen:"IV",ability:"Guts",item:"Flame Orb",nature:"Adamant",role:"Physical Attacker",evs:"252 Atk / 252 HP / 4 SpD",moves:["Wild Charge","Superpower","Ice Fang","Crunch"],types:["Electric"]},
+  "Roserade": {gen:"IV",ability:"Natural Cure",item:"Focus Sash",nature:"Timid",role:"Lead",evs:"252 SpA / 252 Spe / 4 HP",moves:["Sleep Powder","Toxic Spikes","Leaf Storm","Sludge Bomb"],types:["Grass","Poison"]},
+  "Rampardos": {gen:"IV",ability:"Sheer Force",item:"Choice Scarf",nature:"Adamant",role:"Physical Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["Head Smash","Earthquake","Fire Punch","Zen Headbutt"],types:["Rock"]},
+  "Bastiodon": {gen:"IV",ability:"Sturdy",item:"Leftovers",nature:"Careful",role:"Wall",evs:"252 HP / 252 SpD / 4 Def",moves:["Stealth Rock","Toxic","Metal Burst","Block"],types:["Rock","Steel"]},
+  "Lopunny (Mega)": {gen:"IV",ability:"Scrappy",item:"Lopunnite",nature:"Jolly",role:"Physical Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["High Jump Kick","Return","Ice Punch","Fake Out"],types:["Normal","Fighting"]},
+  "Spiritomb": {gen:"IV",ability:"Pressure",item:"Leftovers",nature:"Careful",role:"Wall",evs:"252 HP / 252 SpD / 4 Def",moves:["Will-O-Wisp","Foul Play","Calm Mind","Rest"],types:["Ghost","Dark"]},
+  "Garchomp (Mega)": {gen:"IV",ability:"Rough Skin",item:"Garchompite",nature:"Jolly",role:"Physical Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["Earthquake","Dragon Claw","Stone Edge","Swords Dance"],types:["Dragon","Ground"]},
+  "Lucario (Mega)": {gen:"IV",ability:"Adaptability",item:"Lucarionite",nature:"Jolly",role:"Physical Sweeper",evs:"252 Atk / 252 Spe / 4 SpA",moves:["Close Combat","Meteor Mash","Extreme Speed","Swords Dance"],types:["Fighting","Steel"]},
+  "Hippowdon": {gen:"IV",ability:"Sand Stream",item:"Leftovers",nature:"Impish",role:"Wall",evs:"252 HP / 252 Def / 4 SpD",moves:["Earthquake","Stealth Rock","Slack Off","Whirlwind"],types:["Ground"]},
+  "Toxicroak": {gen:"IV",ability:"Dry Skin",item:"Black Sludge",nature:"Adamant",role:"Physical Attacker",evs:"252 Atk / 252 Spe / 4 HP",moves:["Gunk Shot","Close Combat","Sucker Punch","Swords Dance"],types:["Poison","Fighting"]},
+  "Abomasnow (Mega)": {gen:"IV",ability:"Snow Warning",item:"Abomasite",nature:"Brave",role:"Mixed Attacker",evs:"252 Atk / 252 SpA / 4 HP",moves:["Wood Hammer","Blizzard","Earthquake","Ice Shard"],types:["Grass","Ice"]},
+  "Weavile": {gen:"IV",ability:"Pressure",item:"Choice Band",nature:"Jolly",role:"Physical Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["Knock Off","Icicle Crash","Triple Axel","Ice Shard"],types:["Dark","Ice"]},
+  "Rhyperior": {gen:"IV",ability:"Solid Rock",item:"Leftovers",nature:"Adamant",role:"Bulky Attacker",evs:"252 Atk / 252 HP / 4 SpD",moves:["Earthquake","Stone Edge","Stealth Rock","Ice Punch"],types:["Ground","Rock"]},
+  "Mamoswine": {gen:"IV",ability:"Thick Fat",item:"Life Orb",nature:"Adamant",role:"Physical Attacker",evs:"252 Atk / 252 Spe / 4 HP",moves:["Earthquake","Icicle Crash","Ice Shard","Stealth Rock"],types:["Ice","Ground"]},
+  "Gallade (Mega)": {gen:"IV",ability:"Inner Focus",item:"Galladite",nature:"Adamant",role:"Physical Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["Close Combat","Zen Headbutt","Shadow Sneak","Swords Dance"],types:["Psychic","Fighting"]},
+  "Froslass (Mega)": {gen:"IV",ability:"Cursed Body",item:"Focus Sash",nature:"Timid",role:"Lead",evs:"252 SpA / 252 Spe / 4 HP",moves:["Spikes","Taunt","Shadow Ball","Ice Beam"],types:["Ice","Ghost"]},
+  "Rotom": {gen:"IV",ability:"Levitate",item:"Choice Scarf",nature:"Timid",role:"Special Attacker",evs:"252 SpA / 252 Spe / 4 HP",moves:["Volt Switch","Shadow Ball","Hydro Pump","Trick"],types:["Electric","Ghost"]},
+  // ── GEN V ──
+  "Serperior": {gen:"V",ability:"Contrary",item:"Leftovers",nature:"Timid",role:"Setup Sweeper",evs:"252 SpA / 252 Spe / 4 HP",moves:["Leaf Storm","Glare","Substitute","Hidden Power Fire"],types:["Grass"]},
+  "Emboar (Mega)": {gen:"V",ability:"Reckless",item:"Life Orb",nature:"Adamant",role:"Physical Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["Flare Blitz","Wild Charge","Superpower","Head Smash"],types:["Fire","Fighting"]},
+  "Samurott": {gen:"V",ability:"Torrent",item:"Mystic Water",nature:"Modest",role:"Special Attacker",evs:"252 SpA / 252 Spe / 4 HP",moves:["Hydro Pump","Ice Beam","Dark Pulse","Grass Knot"],types:["Water"]},
+  "Samurott (Hisuian)": {gen:"V",ability:"Sharpness",item:"Life Orb",nature:"Jolly",role:"Physical Attacker",evs:"252 Atk / 252 Spe / 4 HP",moves:["Ceaseless Edge","Aqua Cutter","Sacred Sword","Swords Dance"],types:["Water","Dark"]},
+  "Excadrill (Mega)": {gen:"V",ability:"Sand Rush",item:"Excadrillite",nature:"Jolly",role:"Physical Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["Earthquake","Iron Head","Rapid Spin","Swords Dance"],types:["Ground","Steel"]},
+  "Audino (Mega)": {gen:"V",ability:"Healer",item:"Audinite",nature:"Calm",role:"Bulky Support",evs:"252 HP / 252 SpD / 4 Def",moves:["Wish","Protect","Heal Bell","Dazzling Gleam"],types:["Normal","Fairy"]},
+  "Whimsicott": {gen:"V",ability:"Prankster",item:"Leftovers",nature:"Timid",role:"Support",evs:"252 Spe / 252 HP / 4 SpA",moves:["Tailwind","Moonblast","Encore","U-turn"],types:["Grass","Fairy"]},
+  "Krookodile": {gen:"V",ability:"Moxie",item:"Choice Scarf",nature:"Adamant",role:"Physical Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["Earthquake","Crunch","Outrage","Superpower"],types:["Ground","Dark"]},
+  "Zoroark": {gen:"V",ability:"Illusion",item:"Life Orb",nature:"Timid",role:"Special Sweeper",evs:"252 SpA / 252 Spe / 4 Atk",moves:["Night Daze","Flamethrower","Focus Blast","Nasty Plot"],types:["Dark"]},
+  "Zoroark (Hisuian)": {gen:"V",ability:"Illusion",item:"Choice Specs",nature:"Timid",role:"Special Sweeper",evs:"252 SpA / 252 Spe / 4 HP",moves:["Shadow Ball","Bitter Malice","Mystical Fire","Nasty Plot"],types:["Normal","Ghost"]},
+  "Chandelure (Mega)": {gen:"V",ability:"Flash Fire",item:"Choice Specs",nature:"Timid",role:"Special Sweeper",evs:"252 SpA / 252 Spe / 4 HP",moves:["Shadow Ball","Fire Blast","Energy Ball","Hex"],types:["Ghost","Fire"]},
+  "Hydreigon": {gen:"V",ability:"Levitate",item:"Choice Scarf",nature:"Timid",role:"Special Attacker",evs:"252 SpA / 252 Spe / 4 HP",moves:["Draco Meteor","Dark Pulse","Flamethrower","U-turn"],types:["Dark","Dragon"]},
+  "Volcarona": {gen:"V",ability:"Flame Body",item:"Heavy-Duty Boots",nature:"Timid",role:"Special Sweeper",evs:"252 SpA / 252 Spe / 4 HP",moves:["Quiver Dance","Fiery Dance","Bug Buzz","Giga Drain"],types:["Bug","Fire"]},
+  // ── GEN VI ──
+  "Chesnaught": {gen:"VI",ability:"Bulletproof",item:"Leftovers",nature:"Impish",role:"Wall",evs:"252 HP / 252 Def / 4 Atk",moves:["Spikes","Leech Seed","Drain Punch","Synthesis"],types:["Grass","Fighting"]},
+  "Delphox": {gen:"VI",ability:"Blaze",item:"Choice Specs",nature:"Timid",role:"Special Sweeper",evs:"252 SpA / 252 Spe / 4 HP",moves:["Fire Blast","Psyshock","Grass Knot","Mystical Fire"],types:["Fire","Psychic"]},
+  "Greninja (Mega)": {gen:"VI",ability:"Protean",item:"Life Orb",nature:"Timid",role:"Mixed Attacker",evs:"252 SpA / 252 Spe / 4 Atk",moves:["Hydro Pump","Ice Beam","Dark Pulse","U-turn"],types:["Water","Dark"]},
+  "Talonflame": {gen:"VI",ability:"Gale Wings",item:"Heavy-Duty Boots",nature:"Adamant",role:"Physical Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["Brave Bird","Flare Blitz","Roost","U-turn"],types:["Fire","Flying"]},
+  "Aegislash": {gen:"VI",ability:"Stance Change",item:"Leftovers",nature:"Quiet",role:"Mixed Attacker",evs:"252 HP / 252 Atk / 4 SpA",moves:["Shadow Ball","Sacred Sword","King's Shield","Shadow Sneak"],types:["Steel","Ghost"]},
+  "Sylveon": {gen:"VI",ability:"Pixilate",item:"Choice Specs",nature:"Modest",role:"Special Sweeper",evs:"252 SpA / 252 HP / 4 Spe",moves:["Hyper Voice","Shadow Ball","Psyshock","Mystical Fire"],types:["Fairy"]},
+  "Goodra (Hisuian)": {gen:"VI",ability:"Shell Armor",item:"Assault Vest",nature:"Sassy",role:"Special Wall",evs:"252 HP / 252 SpD / 4 Atk",moves:["Muddy Water","Dragon Pulse","Flash Cannon","Power Whip"],types:["Steel","Dragon"]},
+  // ── GEN VII ──
+  "Incineroar": {gen:"VII",ability:"Intimidate",item:"Heavy-Duty Boots",nature:"Careful",role:"Pivot",evs:"252 HP / 252 SpD / 4 Def",moves:["Fake Out","Parting Shot","Flare Blitz","Knock Off"],types:["Fire","Dark"]},
+  "Decidueye (Hisuian)": {gen:"VII",ability:"Scrappy",item:"Choice Scarf",nature:"Jolly",role:"Revenge Killer",evs:"252 Atk / 252 Spe / 4 HP",moves:["Triple Arrows","U-turn","Knock Off","Brave Bird"],types:["Grass","Fighting"]},
+  "Primarina": {gen:"VII",ability:"Torrent",item:"Choice Specs",nature:"Modest",role:"Special Attacker",evs:"252 SpA / 252 HP / 4 Spe",moves:["Hydro Pump","Moonblast","Ice Beam","Flip Turn"],types:["Water","Fairy"]},
+  "Mimikyu": {gen:"VII",ability:"Disguise",item:"Life Orb",nature:"Jolly",role:"Setup Sweeper",evs:"252 Atk / 252 Spe / 4 HP",moves:["Swords Dance","Play Rough","Shadow Claw","Shadow Sneak"],types:["Ghost","Fairy"]},
+  // ── GEN VIII ──
+  "Corviknight": {gen:"VIII",ability:"Mirror Armor",item:"Leftovers",nature:"Impish",role:"Defensive Pivot",evs:"252 HP / 252 Def / 4 SpD",moves:["Roost","Defog","U-turn","Brave Bird"],types:["Steel","Flying"]},
+  "Dragapult": {gen:"VIII",ability:"Infiltrator",item:"Choice Specs",nature:"Timid",role:"Special Sweeper",evs:"252 SpA / 252 Spe / 4 HP",moves:["Draco Meteor","Shadow Ball","Flamethrower","U-turn"],types:["Dragon","Ghost"]},
+  "Toxapex": {gen:"VIII",ability:"Regenerator",item:"Black Sludge",nature:"Bold",role:"Wall",evs:"252 HP / 252 Def / 4 SpD",moves:["Recover","Toxic","Scald","Haze"],types:["Poison","Water"]},
+  "Aegislash (duplicate-removed)": null,
+  "Metagross": {gen:"VIII",ability:"Clear Body",item:"Assault Vest",nature:"Adamant",role:"Bulky Attacker",evs:"252 Atk / 252 HP / 4 SpD",moves:["Meteor Mash","Zen Headbutt","Earthquake","Bullet Punch"],types:["Steel","Psychic"]},
+  "Kingambit": {gen:"VIII",ability:"Supreme Overlord",item:"Black Glasses",nature:"Adamant",role:"Late-Game Sweeper",evs:"252 Atk / 252 HP / 4 SpD",moves:["Kowtow Cleave","Sucker Punch","Iron Head","Swords Dance"],types:["Dark","Steel"]},
+  // ── GEN IX ──
+  "Meowscarada": {gen:"IX",ability:"Protean",item:"Choice Band",nature:"Jolly",role:"Physical Attacker",evs:"252 Atk / 252 Spe / 4 HP",moves:["Flower Trick","Knock Off","U-turn","Play Rough"],types:["Grass","Dark"]},
+};
+
+// Remove null entries
+Object.keys(DATABASE).forEach(k => { if (!DATABASE[k]) delete DATABASE[k]; });
+
+const POKEMON_LIST = Object.keys(DATABASE);
+
+const TYPE_COLORS = {
+  Normal:"#A8A878",Fire:"#F08030",Water:"#6890F0",Electric:"#F8D030",
+  Grass:"#78C850",Ice:"#98D8D8",Fighting:"#C03028",Poison:"#A040A0",
+  Ground:"#E0C068",Flying:"#A890F0",Psychic:"#F85888",Bug:"#A8B820",
+  Rock:"#B8A038",Ghost:"#705898",Dragon:"#7038F8",Dark:"#705848",
+  Steel:"#B8B8D0",Fairy:"#EE99AC"
+};
+
+let team = new Array(6).fill(null);
+let activeSlot = -1;
+
+function sprite(name) {
+  let base = name.toLowerCase()
+    .replace(/\(mega[^)]*\)/g,"")
+    .replace(/\(hisuian\)/g,"")
+    .replace(/\(alolan\)/g,"")
+    .replace(/\(galarian\)/g,"")
+    .replace(/\(paldean[^)]*\)/g,"")
+    .replace(/\(duplicate[^)]*\)/g,"")
+    .replace(/[()]/g,"")
+    .trim()
+    .replace(/\s+/g,"-")
+    .replace(/-+/g,"-");
+  return `https://img.pokemondb.net/sprites/home/normal/${base}.png`;
+}
+
+function genClass(g) { return `gen-${g.toLowerCase().replace(" ","-")}`; }
+
+function renderSlots() {
+  const container = document.getElementById("teamSlots");
+  container.innerHTML = "";
+  team.forEach((poke, i) => {
+    const slot = document.createElement("div");
+    slot.className = "slot" + (poke ? " filled" : "");
+    slot.onclick = () => selectSlot(i);
+    if (poke) {
+      const data = DATABASE[poke];
+      const types = (data.types||[]).map(t => `<span class="type-badge" style="background:${TYPE_COLORS[t]}22;color:${TYPE_COLORS[t]};border:1px solid ${TYPE_COLORS[t]}44">${t}</span>`).join("");
+      slot.innerHTML = `
+        <span class="slot-num">${i+1}</span>
+        <img class="slot-sprite" src="${sprite(poke)}" onerror="this.style.display='none'">
+        <div class="slot-info">
+          <div class="slot-name">${poke}</div>
+          <div class="slot-role">${data.role}</div>
+          <div style="margin-top:3px">${types}</div>
+        </div>
+        <button class="slot-remove" onclick="event.stopPropagation();removeFromTeam(${i})">✕</button>
+      `;
+    } else {
+      slot.innerHTML = `
+        <span class="slot-num">${i+1}</span>
+        <div class="slot-sprite-empty">◌</div>
+        <div class="slot-info"><span class="slot-empty-hint">Click to add Pokémon</span></div>
+      `;
+    }
+    container.appendChild(slot);
+  });
+  document.getElementById("teamCount").textContent = team.filter(Boolean).length + " / 6";
+  updateAnalysis();
+  renderDetails();
+  renderBrowserGrid();
+}
+
+function selectSlot(i) {
+  activeSlot = i;
+  showToast(`Slot ${i+1} selected — click a Pokémon to add`);
+}
+
+function addToTeam(name) {
+  if (team.includes(name)) { showToast(name + " is already in your team!"); return; }
+  if (activeSlot >= 0 && activeSlot < 6) {
+    team[activeSlot] = name;
+    activeSlot = -1;
+  } else {
+    const empty = team.indexOf(null);
+    if (empty === -1) { showToast("Team is full! Remove a Pokémon first."); return; }
+    team[empty] = name;
+  }
+  showToast(name + " added!");
+  renderSlots();
+}
+
+function removeFromTeam(i) {
+  const name = team[i];
+  team[i] = null;
+  showToast(name + " removed.");
+  renderSlots();
+}
+
+function clearTeam() {
+  team = new Array(6).fill(null);
+  renderSlots();
+  showToast("Team cleared.");
+}
+
+function randomTeam() {
+  const shuffled = [...POKEMON_LIST].sort(() => Math.random()-0.5);
+  team = shuffled.slice(0,6);
+  renderSlots();
+  showToast("Random team generated!");
+}
+
+function renderBrowserGrid() {
+  const grid = document.getElementById("browserGrid");
+  const search = document.getElementById("searchInput").value.toLowerCase();
+  const gen = document.getElementById("genFilter").value;
+  const role = document.getElementById("roleFilter").value;
+
+  const filtered = POKEMON_LIST.filter(name => {
+    const data = DATABASE[name];
+    if (search && !name.toLowerCase().includes(search)) return false;
+    if (gen && data.gen !== gen) return false;
+    if (role && !data.role.includes(role)) return false;
+    return true;
+  });
+
+  document.getElementById("browserCount").textContent = filtered.length + " Pokémon";
+  grid.innerHTML = "";
+
+  filtered.forEach(name => {
+    const data = DATABASE[name];
+    const inTeam = team.includes(name);
+    const card = document.createElement("div");
+    card.className = "poke-card" + (inTeam ? " in-team" : "");
+    card.onclick = () => addToTeam(name);
+    card.innerHTML = `
+      <img src="${sprite(name)}" alt="${name}" onerror="this.style.opacity='0.3'">
+      <div class="poke-card-name">${name}</div>
+      <div class="poke-card-gen gen-${data.gen.toLowerCase()}">Gen ${data.gen}</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function filterBrowser() { renderBrowserGrid(); }
+
+function updateAnalysis() {
+  const body = document.getElementById("analysisBody");
+  const filled = team.filter(Boolean);
+  if (!filled.length) {
+    body.innerHTML = `<div class="empty-analysis"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5"><path d="M9 19v-6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2zm0 0V9a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v10m-6 0a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2m0 0V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v14a2 2 0 0 0-2 2h-2a2 2 0 0 0-2-2z"/></svg><p>Add Pokémon to your team<br>to see analysis.</p></div>`;
+    return;
+  }
+
+  // Role distribution
+  const roleCounts = {};
+  filled.forEach(p => {
+    const r = DATABASE[p].role;
+    roleCounts[r] = (roleCounts[r]||0)+1;
+  });
+
+  const roleHTML = Object.entries(roleCounts).map(([role, count]) => `
+    <div class="role-bar">
+      <span class="role-label">${role}</span>
+      <div class="role-track"><div class="role-fill" style="width:${(count/6)*100}%"></div></div>
+      <span class="role-count">${count}</span>
+    </div>
+  `).join("");
+
+  // Team scores
+  const gens = [...new Set(filled.map(p => DATABASE[p].gen))];
+  const diversity = gens.length;
+  const sweepers = filled.filter(p => DATABASE[p].role.toLowerCase().includes("sweep")).length;
+  const walls = filled.filter(p => DATABASE[p].role.toLowerCase().includes("wall") || DATABASE[p].role.toLowerCase().includes("support")).length;
+
+  // Synergy tips
+  let warnings = [];
+  if (sweepers >= 4) warnings.push({type:"warn", msg:"Heavy on sweepers — consider adding a wall or support."});
+  if (walls >= 4) warnings.push({type:"warn", msg:"Very defensive — your team may struggle to deal damage."});
+  if (!filled.some(p => DATABASE[p].role.toLowerCase().includes("pivot"))) warnings.push({type:"info", msg:"No pivot — a U-turn/Volt Switch user can help with momentum."});
+  if (!filled.some(p => DATABASE[p].role.toLowerCase().includes("lead") || DATABASE[p].role.toLowerCase().includes("hazard"))) warnings.push({type:"info", msg:"Consider a hazard setter (Spikes/Stealth Rock) for chip damage."});
+  if (diversity >= 4) warnings.push({type:"good", msg:"Good regional diversity across " + diversity + " generations!"});
+  if (filled.length === 6) warnings.push({type:"good", msg:"Team complete! Ready to battle."});
+
+  const warnHTML = warnings.map(w => `
+    <div class="warning-item ${w.type}">
+      <span class="warn-icon">${w.type==='good'?'✓':w.type==='warn'?'⚠':'ℹ'}</span>
+      <span>${w.msg}</span>
+    </div>
+  `).join("");
+
+  body.innerHTML = `
+    <div class="analysis-section">
+      <div class="team-score">
+        <div class="score-item"><div class="score-val">${filled.length}</div><div class="score-lbl">Members</div></div>
+        <div class="score-item"><div class="score-val">${diversity}</div><div class="score-lbl">Gens</div></div>
+        <div class="score-item"><div class="score-val">${sweepers}</div><div class="score-lbl">Sweepers</div></div>
+        <div class="score-item"><div class="score-val">${walls}</div><div class="score-lbl">Walls</div></div>
+      </div>
+    </div>
+    <div class="analysis-section">
+      <div class="analysis-title">Role Distribution</div>
+      <div class="role-grid">${roleHTML}</div>
+    </div>
+    <div class="divider"></div>
+    <div class="analysis-section">
+      <div class="analysis-title">Synergy Tips</div>
+      ${warnHTML || '<p style="color:var(--text2);font-size:13px">Keep adding Pokémon for tips!</p>'}
+    </div>
+  `;
+}
+
+function renderDetails() {
+  const section = document.getElementById("teamDetails");
+  const container = document.getElementById("detailCards");
+  const filled = team.filter(Boolean);
+  if (!filled.length) { section.style.display = "none"; return; }
+  section.style.display = "block";
+
+  container.innerHTML = filled.map(name => {
+    const data = DATABASE[name];
+    const types = (data.types||[]).map(t => `<span class="type-badge" style="background:${TYPE_COLORS[t]}22;color:${TYPE_COLORS[t]};border:1px solid ${TYPE_COLORS[t]}44">${t}</span>`).join(" ");
+    const moves = data.moves.map(m => `<span class="move-chip">${m}</span>`).join("");
+    return `
+      <div class="detail-card">
+        <img class="detail-sprite" src="${sprite(name)}" alt="${name}" onerror="this.style.opacity='0.3'">
+        <div class="detail-content">
+          <div class="detail-name">${name}</div>
+          <div style="margin-bottom:6px">${types}</div>
+          <span class="detail-role-badge">${data.role}</span>
+          <div class="detail-grid">
+            <div class="detail-row">Ability: <span>${data.ability}</span></div>
+            <div class="detail-row">Item: <span>${data.item}</span></div>
+            <div class="detail-row">Nature: <span>${data.nature}</span></div>
+            <div class="detail-row">EVs: <span>${data.evs}</span></div>
+          </div>
+          <div class="moves-wrap">${moves}</div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function exportTeam() {
+  const filled = team.filter(Boolean);
+  if (!filled.length) { showToast("No team to export!"); return; }
+  let text = "=== POKÉMON CHAMPIONS TEAM ===\n\n";
+  filled.forEach((name,i) => {
+    const d = DATABASE[name];
+    text += `${i+1}. ${name}\n`;
+    text += `   Role: ${d.role}\n`;
+    text += `   Ability: ${d.ability} | Item: ${d.item}\n`;
+    text += `   Nature: ${d.nature} | EVs: ${d.evs}\n`;
+    text += `   Moves: ${d.moves.join(", ")}\n\n`;
+  });
+  const blob = new Blob([text], {type:"text/plain"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "pokemon_team.txt";
+  a.click();
+  showToast("Team exported!");
+}
+
+function showToast(msg) {
+  const toast = document.getElementById("toast");
+  toast.textContent = msg;
+  toast.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => toast.classList.remove("show"), 2500);
+}
+
+// Init
+renderSlots();
+renderBrowserGrid();
+</script>
+</body>
+</html>
